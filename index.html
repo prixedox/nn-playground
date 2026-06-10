@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NN Playground — Martin Sevčík</title>
+  <meta name="description" content="Train a neural network in your browser. Forward pass, backpropagation and SGD implemented from scratch in vanilla JavaScript — no ML libraries.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <a class="back" href="/">&larr; prixedox.github.io</a>
+      <h1>Neural Network Playground</h1>
+      <p class="tagline">
+        Train a tiny neural net on 2-D data, live in your browser.
+        Backpropagation written from scratch in vanilla JS — no ML libraries.
+      </p>
+    </header>
+
+    <div class="toolbar">
+      <button id="btn-play" class="primary" title="Space">▶ Train</button>
+      <button id="btn-step" title="Run one epoch">Step</button>
+      <button id="btn-reset" title="Re-initialise weights">Reset</button>
+      <button id="btn-regen" title="Generate a fresh dataset">New data</button>
+      <div class="stats">
+        <span>Epoch <strong id="stat-epoch">0</strong></span>
+        <span>Train loss <strong id="stat-train">—</strong></span>
+        <span>Test loss <strong id="stat-test">—</strong></span>
+        <span>Test acc. <strong id="stat-acc">—</strong></span>
+      </div>
+    </div>
+
+    <div class="layout">
+      <section class="panel controls">
+        <h2>Data</h2>
+        <label class="field">
+          <span>Dataset</span>
+          <select id="sel-dataset"></select>
+        </label>
+        <label class="field">
+          <span>Noise <em id="lbl-noise">10%</em></span>
+          <input type="range" id="rng-noise" min="0" max="50" value="10">
+        </label>
+
+        <h2>Features</h2>
+        <div id="features" class="feature-grid"></div>
+
+        <h2>Training</h2>
+        <label class="field">
+          <span>Learning rate</span>
+          <select id="sel-lr">
+            <option>1</option><option>0.3</option><option>0.1</option>
+            <option selected>0.03</option><option>0.01</option>
+            <option>0.003</option><option>0.001</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Activation</span>
+          <select id="sel-act">
+            <option value="tanh" selected>tanh</option>
+            <option value="relu">ReLU</option>
+            <option value="sigmoid">sigmoid</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Batch size <em id="lbl-batch">10</em></span>
+          <input type="range" id="rng-batch" min="1" max="30" value="10">
+        </label>
+      </section>
+
+      <section class="panel network">
+        <h2>
+          Hidden layers
+          <span class="layer-buttons">
+            <button id="btn-layer-minus" title="Remove a hidden layer">−</button>
+            <button id="btn-layer-plus" title="Add a hidden layer">+</button>
+          </span>
+        </h2>
+        <div id="layer-controls" class="layer-controls"></div>
+        <canvas id="cv-network" width="520" height="380"></canvas>
+        <p class="hint">Edge colour = weight sign (<span class="pos">positive</span> /
+           <span class="neg">negative</span>), thickness = magnitude.</p>
+      </section>
+
+      <section class="panel output">
+        <h2>Output</h2>
+        <canvas id="cv-output" width="320" height="320"></canvas>
+        <p class="hint">Background = model prediction · dots = data
+           (bright ring = test set)</p>
+        <h2>Loss</h2>
+        <canvas id="cv-loss" width="320" height="110"></canvas>
+        <p class="hint"><span class="pos">train</span> · <span class="neg">test</span></p>
+      </section>
+    </div>
+
+    <footer>
+      <p>
+        Everything on this page — network, backprop, SGD, rendering — is
+        hand-written vanilla JavaScript (≈600 lines, zero dependencies).
+        <a href="https://github.com/prixedox/nn-playground">Source on GitHub</a>
+        · <a href="/">More projects</a>
+      </p>
+    </footer>
+  </main>
+
+  <script src="nn.js"></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

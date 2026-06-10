@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>nn-playground self-test</title></head>
+<body>
+<pre id="out">running…</pre>
+<script src="nn.js"></script>
+<script src="data.js"></script>
+<script>
+"use strict";
+const lines = [];
+let failed = 0;
+function check(name, ok, detail) {
+  lines.push((ok ? "PASS" : "FAIL") + "  " + name + (detail ? "  [" + detail + "]" : ""));
+  if (!ok) failed++;
+}
+
+// ---- 1. gradient check: numerical vs backprop, every activation ----
+for (const act of ["tanh", "relu", "sigmoid"]) {
+  const net = new Network([2, 3, 2, 1], act);
+  const ex = { x: [0.7, -0.4], y: 1 };
+  const lossOf = (n) => {
+    const e = n.predict(ex.x) - ex.y;
+    return 0.5 * e * e;
+  };
+  // analytic grads: run trainBatch with lr, recover grad from the weight delta
+  const clone = new Network([2, 3, 2, 1], act);
+  clone.weights = net.weights.map(W => W.map(r => r.slice()));
+  clone.biases = net.biases.map(b => b.slice());
+  const LR = 1;
+  clone.trainBatch([ex], LR); // weight -= LR * grad  →  grad = before - after
+  let maxErr = 0;
+  const EPS = 1e-5;
+  for (let l = 0; l < net.weights.length; l++) {
+    for (let j = 0; j < net.weights[l].length; j++) {
+      for (let i = 0; i < net.weights[l][j].length; i++) {
+        const orig = net.weights[l][j][i];
+        net.weights[l][j][i] = orig + EPS;
+        const up = lossOf(net);
+        net.weights[l][j][i] = orig - EPS;
+        const dn = lossOf(net);
+        net.weights[l][j][i] = orig;
+        const numeric = (up - dn) / (2 * EPS);
+        const analytic = orig - clone.weights[l][j][i]; // = LR * grad, LR = 1
+        maxErr = Math.max(maxErr, Math.abs(numeric - analytic));
+      }
+    }
+  }
+  check("gradient check (" + act + ")", maxErr < 1e-4, "max |num-ana| = " + maxErr.toExponential(2));
+}
+
+// ---- 2. the net actually learns XOR ----
+{
+  const feats = FEATURES.filter(f => f.key === "x1" || f.key === "x2");
+  const pts = Datasets.xor.gen(300, 0.05).map(d => ({ x: featurize(d.p, feats), y: d.y }));
+  const net = new Network([2, 8, 8, 1], "tanh");
+  const before = net.meanLoss(pts);
+  for (let epoch = 0; epoch < 300; epoch++) {
+    for (let s = 0; s < pts.length; s += 10) net.trainBatch(pts.slice(s, s + 10), 0.03);
+  }
+  const after = net.meanLoss(pts);
+  const acc = net.accuracy(pts);
+  check("XOR learnable", after < before * 0.3 && acc > 0.9,
+        "loss " + before.toFixed(3) + " → " + after.toFixed(3) + ", acc " + (acc * 100).toFixed(0) + "%");
+}
+
+// ---- 3. datasets are sane ----
+for (const [key, ds] of Object.entries(Datasets)) {
+  const pts = ds.gen(200, 0.1);
+  const pos = pts.filter(p => p.y === 1).length;
+  const ok = pts.length >= 198 && pos > 60 && pos < 140 &&
+             pts.every(p => Number.isFinite(p.p[0]) && Number.isFinite(p.p[1]));
+  check("dataset " + key, ok, pts.length + " pts, " + pos + " positive");
+}
+
+// ---- 4. featurize matches the active feature set ----
+{
+  const v = featurize([2, -3], FEATURES);
+  const ok = v.length === FEATURES.length && Math.abs(v[0] - 2) < 1e-9 &&
+             Math.abs(v[2] - 4 / 6) < 1e-9 && Math.abs(v[5] - Math.sin(2)) < 1e-9;
+  check("featurize", ok, JSON.stringify(v.map(x => +x.toFixed(3))));
+}
+
+lines.push(failed === 0 ? "ALL TESTS PASSED" : failed + " TEST(S) FAILED");
+document.getElementById("out").textContent = lines.join("\n");
+document.title = failed === 0 ? "SELFTEST-OK" : "SELFTEST-FAIL";
+</script>
+</body>
+</html>
